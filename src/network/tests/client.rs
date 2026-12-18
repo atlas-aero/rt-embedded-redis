@@ -1224,3 +1224,27 @@ async fn test_shorthand_keys_invalid_response() {
 
     assert_eq!(CommandResponseViolation, client.keys("*").await.unwrap_err());
 }
+
+/// The shorthand sends one request and preserves repeated and missing fields in RESP3.
+#[async_std::test]
+async fn test_shorthand_hmget() {
+    let clock = TestClock::new(vec![]);
+    let network = NetworkMockBuilder::default()
+        .send(
+            164,
+            "*5\r\n$5\r\nHMGET\r\n$4\r\nhash\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\na\r\n",
+        )
+        .response("*3\r\n$3\r\nred\r\n_\r\n$3\r\nred\r\n")
+        .into_mock();
+    let client = create_mocked_client(&network, SocketMock::new(164), &clock, Resp3 {});
+
+    let values = client
+        .hmget("hash".to_string(), ["a", "b", "a"].map(str::to_string))
+        .await
+        .unwrap();
+
+    assert_eq!(values.len(), 3);
+    assert_eq!(values[0].as_ref().unwrap().as_str(), Some("red"));
+    assert!(values[1].is_none());
+    assert_eq!(values[2].as_ref().unwrap().as_str(), Some("red"));
+}

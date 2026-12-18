@@ -7,6 +7,7 @@ pub mod hello;
 pub mod helpers;
 pub mod hget;
 pub mod hgetall;
+pub mod hmget;
 pub mod hset;
 pub mod keys;
 pub mod ping;
