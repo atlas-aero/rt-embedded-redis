@@ -210,6 +210,32 @@ impl ToStringBytes for Resp3Frame {
     }
 }
 
+/// Extracts array elements without discarding nulls or converting their types.
+pub trait IntoArray: Sized {
+    /// Returns the elements in wire order, or `None` for any other frame type.
+    fn into_array(self) -> Option<Vec<Self>>;
+}
+
+impl IntoArray for Resp2Frame {
+    /// Takes ownership of the RESP2 array contents.
+    fn into_array(self) -> Option<Vec<Self>> {
+        match self {
+            Resp2Frame::Array(data) => Some(data),
+            _ => None,
+        }
+    }
+}
+
+impl IntoArray for Resp3Frame {
+    /// Takes ownership of the RESP3 array contents, ignoring attributes.
+    fn into_array(self) -> Option<Vec<Self>> {
+        match self {
+            Resp3Frame::Array { data, .. } => Some(data),
+            _ => None,
+        }
+    }
+}
+
 /// Trait for extracting byte strings from RESP2/3 arrays
 pub trait ToBytesVec {
     /// Returns the bulk/blob strings in array order, including an empty vector for an empty array.
